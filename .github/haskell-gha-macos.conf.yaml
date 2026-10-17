@@ -1,0 +1,4 @@
+name: CI (macOS)
+os: macos
+ghc: '>= 9.14'
+branches: [master, macos-support]

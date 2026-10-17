@@ -1,0 +1,6 @@
+name: CI (multi, macOS)
+os: macos
+ghc: '^>= 9.14'
+branches: [master, macos-support]
+doctest:
+  ghc: '>=9.12'
