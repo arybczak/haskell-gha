@@ -1,6 +1,7 @@
 # haskell-gha
 
 [![CI](https://github.com/arybczak/haskell-gha/actions/workflows/haskell-gha.yaml/badge.svg?branch=master)](https://github.com/arybczak/haskell-gha/actions/workflows/haskell-gha.yaml)
+[![Hackage](https://img.shields.io/hackage/v/haskell-gha.svg)](https://hackage.haskell.org/package/haskell-gha)
 
 `haskell-gha` writes a GitHub Actions workflow for a Haskell cabal project. The
 workflow builds and tests the project on each GHC version from the `tested-with`
@@ -25,12 +26,10 @@ field of its packages, in separate jobs. Only Linux is supported.
 
 ## Quick start
 
-Build the tool from the source:
+Install the tool from Hackage:
 
 ```
-git clone https://github.com/arybczak/haskell-gha.git
-cd haskell-gha
-cabal install
+cabal install haskell-gha
 ```
 
 Give each package of the project its GHC versions in `tested-with`. Each version
