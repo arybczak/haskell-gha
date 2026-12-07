@@ -121,6 +121,10 @@ release of the GHC version, e.g. before the first release of a series, the job
 installs GHC from the prerelease channel. The tool does not ask GHCup about the
 versions, so a version that GHCup does not know fails only in CI.
 
+Each job downloads the GHCup release behind the stable link of GHCup. To use
+one release in all jobs, set the key `ghcup-version`, see
+[Build](configuration.md#build).
+
 The workflow matrix contains the versions of all local packages. All packages
 must write a series in the same form. If one package lists `GHC ^>= 9.10` and
 another lists `GHC == 9.10.3`, the tool stops with an error, because no
@@ -365,6 +369,14 @@ workflow that runs more often, delete its caches on GitHub.
 **A job fails to install GHC.** GHCup does not know the version, e.g. an exact
 version that was never released. The tool does not ask GHCup about the versions,
 so such a version fails only in CI. Fix the version in `tested-with`.
+
+**A job fails to install GHC, but the version is correct.** The GHCup release
+behind the stable link of GHCup can have a bug. E.g. GHCup 0.2.7.0 cannot
+install a series, and the job fails with the error
+`Unable to find a download for Tool "ghc" version '9.10'`. Set the key
+`ghcup-version` to a release without the bug, e.g. `0.2.7.1`, see
+[Build](configuration.md#build). When the stable link gives a fixed release,
+remove the key.
 
 **The step "Configure the project" fails, because the repository contains
 `cabal.project.local`.** Move the settings of the file to `cabal.project`, or to

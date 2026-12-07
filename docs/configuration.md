@@ -124,6 +124,7 @@ but the `after-setup` hooks run before it exists.
 | Key | Default | Meaning |
 |---|---|---|
 | `cabal-version` | `3.16.1.0` | The cabal release, with four parts, e.g. `3.16.1.0`. The version must be 3.12 or later. |
+| `ghcup-version` | none | The GHCup release of the setup step, with four parts, e.g. `0.2.7.1`. The version must be 0.2.6.2 or later. Without the key, each job downloads the release behind the stable link of GHCup. The tool does not make sure that the release exists, so a release that does not exist fails only in CI. See [Common failures](guide.md#common-failures). |
 | `ghc-options` | `-Werror` | GHC options for the local packages only, on one line. An empty string disables them. |
 | `cabal-project-local` | none | Text to add to `cabal.project.local`, e.g. package flags or constraints. See [Extra cabal.project.local text](#extra-cabalprojectlocal-text). |
 | `cabal-jobs` | `4` | The number of parallel jobs for cabal, as its `jobs` setting, and for GHC in the local packages. |

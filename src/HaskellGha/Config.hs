@@ -5,6 +5,7 @@ module HaskellGha.Config
   ( -- * Configuration
     Config (..)
   , CabalVersion (..)
+  , GhcupVersion (..)
   , Container (..)
   , Submodules (..)
   , Dependencies (..)
@@ -54,6 +55,7 @@ import Data.List.NonEmpty qualified as NE
 import Data.Maybe
 import Data.Text qualified as T
 import Distribution.Parsec
+import Distribution.Pretty
 import Distribution.Version
 import System.Directory hiding (Permissions)
 import System.FilePath
@@ -66,6 +68,8 @@ import HaskellGha.Yaml
 data Config = Config
   { name :: Commented T.Text
   , cabalVersion :: CabalVersion
+  , ghcupVersion :: Optional GhcupVersion
+  -- ^ 'Nothing' gives the release behind the stable link of GHCup.
   , runsOn :: Commented RunsOn
   , container :: Optional Container
   , timeoutMinutes :: Positive
@@ -198,6 +202,27 @@ instance FromYaml CabalVersion where
       expected :: String
       expected = "expected a release with four parts, e.g. 3.16.1.0"
 
+-- | The GHCup release for the setup step. A GHCup release has four parts. The
+-- facts about GHCup in DESIGN.md come from tests with 0.2.6.2, so the tool
+-- accepts no older release.
+newtype GhcupVersion = GhcupVersion Version
+  deriving stock (Eq, Show)
+
+-- The parser of Cabal drops a suffix such as -r0. A GHCup revision can name
+-- another upload, so the text must be the version alone.
+instance FromYaml GhcupVersion where
+  parseYaml = withText $ \t -> case simpleParsec (T.unpack t) of
+    Just v
+      | length (versionNumbers v) /= 4 || prettyShow v /= T.unpack t ->
+          fail expected
+      | versionNumbers v < [0, 2, 6, 2] ->
+          fail "the tool supports only GHCup 0.2.6.2 and later"
+      | otherwise -> pure $ GhcupVersion v
+    Nothing -> fail expected
+    where
+      expected :: String
+      expected = "expected a release with four parts, e.g. 0.2.7.1"
+
 -- | The image of the job container of the build jobs, e.g.
 -- @buildpack-deps:26.04@.
 newtype Container = Container {image :: T.Text}
@@ -296,6 +321,7 @@ defaultConfig =
   Config
     { name = bare "CI"
     , cabalVersion = CabalVersion (mkVersion [3, 16, 1, 0])
+    , ghcupVersion = Optional Nothing
     , runsOn = bare (RunsOn (plain "ubuntu-26.04"))
     , container = Optional Nothing
     , -- Without a limit, GitHub stops a job only after six hours. A build

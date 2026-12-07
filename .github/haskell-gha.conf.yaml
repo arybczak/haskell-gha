@@ -11,6 +11,9 @@ hooks:
       bin=$(cd "$RUNNER_TEMP"/haskell-gha && cabal list-bin haskell-gha)
       "$bin" --check
 dependencies: both
+# GHCup 0.2.7.0 cannot install a GHC series, e.g. 9.10. The key keeps the jobs
+# on 0.2.7.1, which fixed this bug.
+ghcup-version: 0.2.7.1
 matrix:
   exclude:
   - ghc: '10.0'

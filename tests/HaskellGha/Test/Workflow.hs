@@ -41,6 +41,7 @@ workflowTests =
     , testCase "sdist with a package name that starts with another" test_sdistNamePrefix
     , testCase "a package directory with a space and a quote" test_scriptQuoting
     , testCase "the semaphore protocol of each cabal version" test_semaphoreVersions
+    , testCase "the GHCup download of the setup step" test_ghcupDownload
     , testCase "several hlint paths" test_hlintPaths
     , testCase "a project directory outside the repository" test_projectDirOutside
     , testCase "a configuration file outside the repository" test_configOutside
@@ -261,6 +262,26 @@ test_semaphoreVersions = do
   assertBool
     "cabal 3.18"
     (both 2 `T.isInfixOf` script (CabalVersion (mkVersion [3, 18, 1, 0])))
+
+test_ghcupDownload :: Assertion
+test_ghcupDownload = do
+  let download :: Maybe GhcupVersion -> [T.Text]
+      download v =
+        filter (T.pack "curl " `T.isPrefixOf`) . T.lines $
+          setupScript v (CabalVersion (mkVersion [3, 16, 1, 0]))
+  assertEqual
+    "stable link"
+    [ T.pack
+        "curl -fsSL -o \"$RUNNER_TEMP\"/.ghcup/bin/ghcup \"https://downloads.haskell.org/~ghcup/$(uname -m)-linux-ghcup\""
+    ]
+    (download Nothing)
+  assertEqual
+    "pinned release"
+    [ T.pack
+        "curl -fsSL -o \"$RUNNER_TEMP\"/.ghcup/bin/ghcup \"https://downloads.haskell.org/~ghcup/0.2.7.1/$(uname -m)-linux-ghcup-0.2.7.1\""
+    ]
+    (download (Just (GhcupVersion (mkVersion [0, 2, 7, 1]))))
+
 test_hlintPaths :: Assertion
 test_hlintPaths = do
   (config, source) <-

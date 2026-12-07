@@ -2,5 +2,8 @@
 name: CI (multi)
 # The main workflow runs on the runner, and this one in a container.
 container: buildpack-deps:26.04
+# GHCup 0.2.7.0 cannot install a GHC series, e.g. 9.10. The key keeps the jobs
+# on 0.2.7.1, which fixed this bug.
+ghcup-version: 0.2.7.1
 doctest:
   ghc: '>=9.12'

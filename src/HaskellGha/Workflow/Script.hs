@@ -99,7 +99,10 @@ aptScript container packages =
     sudo :: T.Text
     sudo = maybe "sudo " (const "") container
 
--- | Install GHCup, and with it GHC and cabal. The runner images set
+-- | Install GHCup, and with it GHC and cabal. Without a GHCup version, the
+-- script downloads the release behind the stable link of GHCup. With a version,
+-- it downloads the file of that release, which has the name of the stable link
+-- with the version at the end. The runner images set
 -- GHCUP_INSTALL_BASE_PREFIX to their own GHCup, so the script sets it to a
 -- directory of the job, also for the later steps. The script asks the vanilla
 -- channel whether it has the GHC version before it installs it, because GHCup
@@ -109,11 +112,11 @@ aptScript container packages =
 -- "ghc <version> ", so the two patterns match the exact version and a version
 -- of the series. cabal path reads the project unless it ignores it, and then
 -- it can clone a source-repository-package.
-setupScript :: CabalVersion -> T.Text
-setupScript (CabalVersion cabal) =
+setupScript :: Maybe GhcupVersion -> CabalVersion -> T.Text
+setupScript ghcup (CabalVersion cabal) =
   T.unlines
     [ "mkdir -p \"$RUNNER_TEMP\"/.ghcup/bin"
-    , "curl -fsSL -o \"$RUNNER_TEMP\"/.ghcup/bin/ghcup \"https://downloads.haskell.org/ghcup/$(uname -m)-linux-ghcup\""
+    , "curl -fsSL -o \"$RUNNER_TEMP\"/.ghcup/bin/ghcup \"" <> ghcupUrl <> "\""
     , "chmod +x \"$RUNNER_TEMP\"/.ghcup/bin/ghcup"
     , "export GHCUP_INSTALL_BASE_PREFIX=\"$RUNNER_TEMP\" PATH=\"$RUNNER_TEMP/.ghcup/bin:$PATH\""
     , "echo \"GHCUP_INSTALL_BASE_PREFIX=$RUNNER_TEMP\" >> \"$GITHUB_ENV\""
@@ -132,6 +135,15 @@ setupScript (CabalVersion cabal) =
     , "echo \"cabal-version=$(cabal --numeric-version)\" >> \"$GITHUB_OUTPUT\""
     , "echo \"cabal-store=$(cabal path -z --store-dir)\" >> \"$GITHUB_OUTPUT\""
     ]
+  where
+    ghcupUrl :: T.Text
+    ghcupUrl = case ghcup of
+      Nothing -> "https://downloads.haskell.org/~ghcup/$(uname -m)-linux-ghcup"
+      Just (GhcupVersion v) -> releaseUrl (T.pack (prettyShow v))
+
+    releaseUrl :: T.Text -> T.Text
+    releaseUrl r =
+      "https://downloads.haskell.org/~ghcup/" <> r <> "/$(uname -m)-linux-ghcup-" <> r
 
 -- | Write the settings of the configuration to @cabal.project.local@. The file
 -- holds the settings of one developer, so a committed one is an error. The tool

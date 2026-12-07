@@ -80,6 +80,7 @@ test_example = do
       T.unlines
         [ "name: Tests"
         , "cabal-version: 3.14.2.0"
+        , "ghcup-version: 0.2.7.1"
         , "runs-on: ubuntu-24.04"
         , "container: buildpack-deps:22.04"
         , "timeout-minutes: 30"
@@ -132,6 +133,10 @@ test_example = do
         ]
   assertEqual "name" "Tests" config.name.value
   assertEqual "cabal-version" (CabalVersion $ mkVersion [3, 14, 2, 0]) config.cabalVersion
+  assertEqual
+    "ghcup-version"
+    (Just (GhcupVersion $ mkVersion [0, 2, 7, 1]))
+    config.ghcupVersion.value
   assertEqual "runs-on" (plain "ubuntu-24.04") (normalize config.runsOn.value.value)
   assertEqual "container" (Just (Container "buildpack-deps:22.04")) config.container.value
   assertEqual "timeout-minutes" 30 config.timeoutMinutes.value
@@ -327,6 +332,22 @@ test_errors = do
     cabalError
     "cabal-version: 3.16.1\n"
   assertError
+    "old GHCup"
+    "ghcup-version: the tool supports only GHCup 0.2.6.2 and later"
+    "ghcup-version: 0.2.5.0\n"
+  assertError
+    "GHCup latest"
+    ghcupError
+    "ghcup-version: latest\n"
+  assertError
+    "GHCup version with three parts"
+    ghcupError
+    "ghcup-version: 0.2.7\n"
+  assertError
+    "GHCup version with a revision"
+    ghcupError
+    "ghcup-version: 0.2.7.1-r0\n"
+  assertError
     "ghc axis"
     "matrix: the tool makes the ghc axis, so the matrix must not contain it"
     "matrix:\n  ghc: ['9.10']\n"
@@ -503,6 +524,10 @@ test_errors = do
     cabalError :: String
     cabalError =
       "cabal-version: expected a release with four parts, e.g. 3.16.1.0"
+
+    ghcupError :: String
+    ghcupError =
+      "ghcup-version: expected a release with four parts, e.g. 0.2.7.1"
 
     actionError :: String
     actionError =

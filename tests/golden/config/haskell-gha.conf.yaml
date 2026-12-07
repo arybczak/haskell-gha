@@ -1,5 +1,6 @@
 name: Postgres CI
 cabal-version: 3.18.1.0
+ghcup-version: 0.2.7.1
 runs-on: ubuntu-24.04
 timeout-minutes: 90
 branches: [master, 'release/**']
