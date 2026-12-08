@@ -123,6 +123,7 @@ but the `after-setup` hooks run before it exists.
 
 | Key | Default | Meaning |
 |---|---|---|
+| `ghcup-version` | `0.2.7.1` | The GHCup release that installs GHC and cabal, e.g. `0.2.7.1`. The version must be 0.2.7.1 or later. |
 | `cabal-version` | `3.16.1.0` | The cabal release, with four parts, e.g. `3.16.1.0`. The version must be 3.12 or later. |
 | `ghc-options` | `-Werror` | GHC options for the local packages only, on one line. An empty string disables them. |
 | `cabal-project-local` | none | Text to add to `cabal.project.local`, e.g. package flags or constraints. See [Extra cabal.project.local text](#extra-cabalprojectlocal-text). |

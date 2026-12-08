@@ -4,6 +4,7 @@
 module HaskellGha.Config
   ( -- * Configuration
     Config (..)
+  , GhcupVersion (..)
   , CabalVersion (..)
   , Container (..)
   , Submodules (..)
@@ -54,6 +55,7 @@ import Data.List.NonEmpty qualified as NE
 import Data.Maybe
 import Data.Text qualified as T
 import Distribution.Parsec
+import Distribution.Pretty
 import Distribution.Version
 import System.Directory hiding (Permissions)
 import System.FilePath
@@ -65,6 +67,7 @@ import HaskellGha.Yaml
 -- | The configuration.
 data Config = Config
   { name :: Commented T.Text
+  , ghcupVersion :: GhcupVersion
   , cabalVersion :: CabalVersion
   , runsOn :: Commented RunsOn
   , container :: Optional Container
@@ -181,6 +184,22 @@ instance FromYaml ActionRef where
       word :: T.Text -> Bool
       word w = not (T.null w) && not (T.any isSpace w)
 
+-- | The GHCup release that the build jobs download.
+newtype GhcupVersion = GhcupVersion Version
+  deriving stock (Eq, Show)
+
+instance FromYaml GhcupVersion where
+  parseYaml = withText $ \t -> case simpleParsec (T.unpack t) of
+    Just v
+      | v < oldest ->
+          fail $ "the tool supports only GHCup " ++ prettyShow oldest ++ " and later"
+      | otherwise -> pure $ GhcupVersion v
+    Nothing -> fail "expected a GHCup release, e.g. 0.2.7.1"
+    where
+      -- The first default. GHCup 0.2.7.0 cannot install a series, e.g. 9.10.
+      oldest :: Version
+      oldest = mkVersion [0, 2, 7, 1]
+
 -- | The cabal release for GHCup. A cabal release has four parts.
 newtype CabalVersion = CabalVersion Version
   deriving stock (Eq, Show)
@@ -190,11 +209,16 @@ instance FromYaml CabalVersion where
     Just v
       | length (versionNumbers v) /= 4 ->
           fail expected
-      | take 2 (versionNumbers v) < [3, 12] ->
-          fail "the tool supports only cabal 3.12 and later"
+      | v < oldest ->
+          fail $ "the tool supports only cabal " ++ prettyShow oldest ++ " and later"
       | otherwise -> pure $ CabalVersion v
     Nothing -> fail expected
     where
+      -- The semaphore field of the project file needs cabal 3.12. The limit
+      -- holds for all jobs, also for the ones that do not use the field.
+      oldest :: Version
+      oldest = mkVersion [3, 12]
+
       expected :: String
       expected = "expected a release with four parts, e.g. 3.16.1.0"
 
@@ -295,6 +319,7 @@ defaultConfig :: Config
 defaultConfig =
   Config
     { name = bare "CI"
+    , ghcupVersion = GhcupVersion (mkVersion [0, 2, 7, 1])
     , cabalVersion = CabalVersion (mkVersion [3, 16, 1, 0])
     , runsOn = bare (RunsOn (plain "ubuntu-26.04"))
     , container = Optional Nothing

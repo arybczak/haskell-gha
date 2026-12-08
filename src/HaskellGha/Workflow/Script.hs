@@ -109,11 +109,15 @@ aptScript container packages =
 -- "ghc <version> ", so the two patterns match the exact version and a version
 -- of the series. cabal path reads the project unless it ignores it, and then
 -- it can clone a source-repository-package.
-setupScript :: CabalVersion -> T.Text
-setupScript (CabalVersion cabal) =
+setupScript :: GhcupVersion -> CabalVersion -> T.Text
+setupScript (GhcupVersion ghcup) (CabalVersion cabal) =
   T.unlines
     [ "mkdir -p \"$RUNNER_TEMP\"/.ghcup/bin"
-    , "curl -fsSL -o \"$RUNNER_TEMP\"/.ghcup/bin/ghcup \"https://downloads.haskell.org/ghcup/$(uname -m)-linux-ghcup\""
+    , "curl -fsSL -o \"$RUNNER_TEMP\"/.ghcup/bin/ghcup \"https://downloads.haskell.org/ghcup/"
+        <> ghcupText
+        <> "/$(uname -m)-linux-ghcup-"
+        <> ghcupText
+        <> "\""
     , "chmod +x \"$RUNNER_TEMP\"/.ghcup/bin/ghcup"
     , "export GHCUP_INSTALL_BASE_PREFIX=\"$RUNNER_TEMP\" PATH=\"$RUNNER_TEMP/.ghcup/bin:$PATH\""
     , "echo \"GHCUP_INSTALL_BASE_PREFIX=$RUNNER_TEMP\" >> \"$GITHUB_ENV\""
@@ -132,6 +136,9 @@ setupScript (CabalVersion cabal) =
     , "echo \"cabal-version=$(cabal --numeric-version)\" >> \"$GITHUB_OUTPUT\""
     , "echo \"cabal-store=$(cabal path -z --store-dir)\" >> \"$GITHUB_OUTPUT\""
     ]
+  where
+    ghcupText :: T.Text
+    ghcupText = T.pack (prettyShow ghcup)
 
 -- | Write the settings of the configuration to @cabal.project.local@. The file
 -- holds the settings of one developer, so a committed one is an error. The tool

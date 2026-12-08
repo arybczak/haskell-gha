@@ -516,7 +516,7 @@ workflow opts source config project =
         False
         "Install GHC and cabal"
         ["id" .= plain "setup"]
-        (setupScript config.cabalVersion)
+        (setupScript config.ghcupVersion config.cabalVersion)
 
     -- An expression cannot read the environment variable ImageOS of the runner,
     -- so the step gives it to the cache key as an output. In a container, the

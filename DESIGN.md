@@ -187,10 +187,25 @@ action to a commit SHA.
 The setup step installs GHCup itself, not with `haskell-actions/setup`. The
 action resolves a short form such as `9.12` with its bundled list of versions.
 The list lags behind GHCup, and a new series needs a new release of the action.
-GHCup resolves a short form itself, so the step gives it the versions
-unchanged. The step downloads the newest GHCup in each job, so a broken GHCup
-release breaks the jobs until a fix. The moving tag `v2` of the action had the
-same risk.
+GHCup resolves a short form itself, so the step gives it the versions unchanged.
+
+`ghcup-version` pins the GHCup release. The default is `0.2.7.1`, the newest
+release on 2026-12-08. The setup step reads the output of `ghcup list -r`, and a
+new GHCup release can change it or break the installation. With the pin, a new
+GHCup reaches the jobs only with the configuration or a new release of
+haskell-gha, and a user can go back to an older GHCup. A pinned GHCup still gets
+new GHC versions, because it downloads its metadata from the master branch of
+`ghcup-metadata`. Each GHCup reads the file of one schema version, e.g. GHCup
+0.2.6.2 reads `ghcup-vanilla-0.1.0.yaml`. The file of the previous schema still
+gets new GHC versions, but an older one does not: on 2026-12-08,
+`ghcup-vanilla-0.0.9.yaml` had GHC 9.14.2, and `ghcup-vanilla-0.0.8.yaml` lacked
+it. Thus the default of a haskell-gha release misses new GHC versions only after
+two new schemas.
+
+A `ghcup-version` older than 0.2.7.1, the first default, is an error. GHCup
+0.2.7.0 cannot install a series such as `9.10`, and the tool does not support
+releases before the first default. The tool accepts any later version: a release
+that does not exist fails the download in the job.
 
 The step installs from the vanilla channel, because the default channel of
 GHCup gets a new release later. If the vanilla channel has no version of the

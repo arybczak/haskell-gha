@@ -29,6 +29,7 @@ configTests =
     , testCase "the example configuration" test_example
     , testCase "the example configuration of the README" test_readmeExample
     , testCase "recursive submodules" test_recursiveSubmodules
+    , testCase "the oldest supported versions" test_oldestVersions
     , testCase "a folded ghc-options value" test_foldedGhcOptions
     , testCase "errors" test_errors
     , testCase "all errors are collected" test_allErrors
@@ -79,6 +80,7 @@ test_example = do
     parseOk $
       T.unlines
         [ "name: Tests"
+        , "ghcup-version: 0.2.8.0"
         , "cabal-version: 3.14.2.0"
         , "runs-on: ubuntu-24.04"
         , "container: buildpack-deps:22.04"
@@ -131,6 +133,7 @@ test_example = do
         , "  hlint-run: v2"
         ]
   assertEqual "name" "Tests" config.name.value
+  assertEqual "ghcup-version" (GhcupVersion $ mkVersion [0, 2, 8, 0]) config.ghcupVersion
   assertEqual "cabal-version" (CabalVersion $ mkVersion [3, 14, 2, 0]) config.cabalVersion
   assertEqual "runs-on" (plain "ubuntu-24.04") (normalize config.runsOn.value.value)
   assertEqual "container" (Just (Container "buildpack-deps:22.04")) config.container.value
@@ -218,6 +221,12 @@ test_recursiveSubmodules :: Assertion
 test_recursiveSubmodules = do
   config <- parseOk "submodules: recursive\n"
   assertEqual "submodules" RecursiveSubmodules config.submodules
+
+test_oldestVersions :: Assertion
+test_oldestVersions = do
+  config <- parseOk "ghcup-version: 0.2.7.1\ncabal-version: 3.12.0.0\n"
+  assertEqual "ghcup-version" (GhcupVersion $ mkVersion [0, 2, 7, 1]) config.ghcupVersion
+  assertEqual "cabal-version" (CabalVersion $ mkVersion [3, 12, 0, 0]) config.cabalVersion
 
 test_foldedGhcOptions :: Assertion
 test_foldedGhcOptions = do
@@ -310,6 +319,14 @@ test_errors = do
     "unquoted boolean"
     "apt[0]: expected a string, but got a boolean, quote the value, e.g. 'true'"
     "apt: [true]\n"
+  assertError
+    "old ghcup"
+    "ghcup-version: the tool supports only GHCup 0.2.7.1 and later"
+    "ghcup-version: 0.2.7.0\n"
+  assertError
+    "ghcup latest"
+    "ghcup-version: expected a GHCup release, e.g. 0.2.7.1"
+    "ghcup-version: latest\n"
   assertError
     "old cabal"
     "cabal-version: the tool supports only cabal 3.12 and later"
